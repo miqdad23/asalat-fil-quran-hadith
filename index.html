@@ -294,7 +294,7 @@
   </footer>
 
 
-      <!-- Online Reader (continuous scroll) -->
+       <!-- Online Reader (continuous scroll + zoom) -->
   <div id="readerModal" class="modal hidden">
     <div class="modal-content">
       <div class="modal-toolbar">
@@ -303,6 +303,12 @@
           <span id="pageInfo">০ / ০</span>
           <button id="closeReader" class="close-btn">&times;</button>
         </div>
+      </div>
+
+      <div class="zoom-bar">
+        <button id="zoomOut" class="ctrl-btn" aria-label="ছোট করুন">−</button>
+        <span id="zoomLabel">১০০%</span>
+        <button id="zoomIn" class="ctrl-btn" aria-label="বড় করুন">+</button>
       </div>
 
       <div id="viewer" class="viewer">
