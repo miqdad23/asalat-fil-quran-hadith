@@ -10,6 +10,9 @@ const book3d         = document.getElementById('book3d');
 const modal          = document.getElementById('readerModal');
 const closeBtn       = document.getElementById('closeReader');
 const pageInfo       = document.getElementById('pageInfo');
+const zoomOutBtn     = document.getElementById('zoomOut');
+const zoomInBtn      = document.getElementById('zoomIn');
+const zoomLabel      = document.getElementById('zoomLabel');
 const viewer         = document.getElementById('viewer');
 const pagesContainer = document.getElementById('pagesContainer');
 const loading        = document.getElementById('loading');
@@ -17,16 +20,23 @@ const printArea      = document.getElementById('printArea');
 const printOverlay   = document.getElementById('printOverlay');
 const printProgress  = document.getElementById('printProgress');
 
-const GAP = 12;   // পাতার মাঝের ফাঁক
-const PAD = 10;   // উপরের ফাঁক
+const GAP = 12;          // পাতার মাঝের ফাঁক
+const PAD = 10;          // উপরের ফাঁক
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 3;
+const ZOOM_STEP = 0.25;
 
 let pdfDoc = null;
 let totalPages = 0;
-let slots = [];           // প্রতিটি পাতার তথ্য
+let slots = [];
 let currentPage = 1;
 let readerReady = false;
 let observer = null;
 let lastWidth = 0;
+let zoom = 1;
+let buildId = 0;         // দ্রুত zoom করলে পুরনো build বাতিল করার জন্য
+let resizeTimer = null;
+let scrollTicking = false;
 
 // সংখ্যা বাংলায়
 function toBn(n) {
@@ -42,14 +52,24 @@ async function loadPdf() {
   return pdfDoc;
 }
 
-// পাতার প্রস্থ (স্ক্রিন অনুযায়ী)
+// স্ক্রিনের প্রস্থ অনুযায়ী পাতার প্রস্থ, তারপর zoom অনুযায়ী
 function getPageWidth() {
-  return Math.min(viewer.clientWidth - 20, 900);
+  const fit = Math.min(viewer.clientWidth - 16, 900);
+  return Math.max(200, fit) * zoom;
+}
+
+function updateZoomUI() {
+  zoomLabel.textContent = toBn(Math.round(zoom * 100)) + '%';
+  zoomOutBtn.disabled = zoom <= ZOOM_MIN;
+  zoomInBtn.disabled = zoom >= ZOOM_MAX;
 }
 
 /* ---------- Reader তৈরি: সব পাতার জায়গা আগে থেকে ঠিক করা ---------- */
 async function buildReader() {
+  const myId = ++buildId;
   const doc = await loadPdf();
+  if (myId !== buildId) return false;
+
   const width = getPageWidth();
   lastWidth = width;
 
@@ -61,6 +81,8 @@ async function buildReader() {
 
   for (let i = 1; i <= totalPages; i++) {
     const page = await doc.getPage(i);
+    if (myId !== buildId) return false;
+
     const base = page.getViewport({ scale: 1 });
     const scale = width / base.width;
     const vp = page.getViewport({ scale });
@@ -89,13 +111,13 @@ async function buildReader() {
     y += vp.height + GAP;
   }
 
-  // যে পাতা কাছাকাছি আসবে সেটি আঁকা হবে, দূরের পাতা মুছে memory খালি হবে
   observer = new IntersectionObserver(onIntersect, {
     root: viewer,
     rootMargin: '1200px 0px'
   });
 
   slots.forEach(s => observer.observe(s.wrap));
+  return true;
 }
 
 function onIntersect(entries) {
@@ -138,7 +160,6 @@ async function renderSlot(slot) {
     console.error(err);
   } finally {
     slot.rendering = false;
-    // আঁকার সময় পাতা দূরে সরে গেলে এখন মুছে ফেলা
     if (!slot.visible) unrenderSlot(slot);
   }
 }
@@ -153,8 +174,6 @@ function unrenderSlot(slot) {
 }
 
 /* ---------- পাতা নম্বর আপডেট (scroll অনুযায়ী) ---------- */
-let scrollTicking = false;
-
 viewer.addEventListener('scroll', () => {
   if (scrollTicking) return;
   scrollTicking = true;
@@ -179,20 +198,43 @@ function updateCurrentPage() {
   pageInfo.textContent = `${toBn(currentPage)} / ${toBn(totalPages)}`;
 }
 
+/* ---------- Zoom ---------- */
+async function rebuildKeepPage() {
+  const keep = currentPage;
+  const ok = await buildReader();
+  if (!ok) return;
+  if (slots[keep - 1]) viewer.scrollTop = slots[keep - 1].top;
+  updateCurrentPage();
+}
+
+function setZoom(value) {
+  const next = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value)) * 100) / 100;
+  if (next === zoom) return;
+  zoom = next;
+  updateZoomUI();
+  if (readerReady) rebuildKeepPage();
+}
+
+zoomInBtn.addEventListener('click', () => setZoom(zoom + ZOOM_STEP));
+zoomOutBtn.addEventListener('click', () => setZoom(zoom - ZOOM_STEP));
+
 /* ---------- Read Online ---------- */
 readBtn.addEventListener('click', async () => {
   modal.classList.remove('hidden');
   document.body.style.overflow = 'hidden';
+  updateZoomUI();
 
   if (!readerReady) {
     loading.classList.remove('hidden');
     loading.textContent = 'বই লোড হচ্ছে...';
 
     try {
-      await buildReader();
-      readerReady = true;
-      loading.classList.add('hidden');
-      updateCurrentPage();
+      const ok = await buildReader();
+      if (ok) {
+        readerReady = true;
+        loading.classList.add('hidden');
+        updateCurrentPage();
+      }
     } catch (err) {
       console.error(err);
       loading.textContent =
@@ -216,19 +258,14 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
 });
 
-// স্ক্রিন ঘোরালে বা resize করলে পাতার প্রস্থ বদলাবে, তাই আবার সাজানো
-let resizeTimer;
+// স্ক্রিন ঘোরালে বা resize হলে পাতার প্রস্থ বদলাবে, তাই আবার সাজানো
 window.addEventListener('resize', () => {
   if (!readerReady || modal.classList.contains('hidden')) return;
 
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(async () => {
+  resizeTimer = setTimeout(() => {
     if (Math.abs(getPageWidth() - lastWidth) < 30) return;
-
-    const keep = currentPage;
-    await buildReader();
-    if (slots[keep - 1]) viewer.scrollTop = slots[keep - 1].top;
-    updateCurrentPage();
+    rebuildKeepPage();
   }, 400);
 });
 
@@ -291,3 +328,5 @@ book3d.addEventListener('keydown', (e) => {
     readBtn.click();
   }
 });
+
+updateZoomUI();
