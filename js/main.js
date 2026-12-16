@@ -5,7 +5,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 
 // Elements
 const readBtn        = document.getElementById('readBtn');
-const printBtn       = document.getElementById('printBtn');
+const hardCopyBtn    = document.getElementById('hardCopyBtn');
 const book3d         = document.getElementById('book3d');
 const modal          = document.getElementById('readerModal');
 const closeBtn       = document.getElementById('closeReader');
@@ -16,12 +16,14 @@ const zoomLabel      = document.getElementById('zoomLabel');
 const viewer         = document.getElementById('viewer');
 const pagesContainer = document.getElementById('pagesContainer');
 const loading        = document.getElementById('loading');
-const printArea      = document.getElementById('printArea');
-const printOverlay   = document.getElementById('printOverlay');
-const printProgress  = document.getElementById('printProgress');
+const commentBtn     = document.getElementById('commentBtn');
 
-const GAP = 12;          // পাতার মাঝের ফাঁক
-const PAD = 10;          // উপরের ফাঁক
+// হার্ড কপির WhatsApp তথ্য
+const WA_NUMBER  = '8801711584687';
+const WA_MESSAGE = 'আসসালামুয়াইকুম, স্যার\nআমি আপনার লিখা\nআসসালাতু ফিল কুরআন ওয়াল হাদিস বইটির হার্ড কপি পেতে চাই';
+
+const GAP = 12;
+const PAD = 10;
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 3;
 const ZOOM_STEP = 0.25;
@@ -34,7 +36,7 @@ let readerReady = false;
 let observer = null;
 let lastWidth = 0;
 let zoom = 1;
-let buildId = 0;         // দ্রুত zoom করলে পুরনো build বাতিল করার জন্য
+let buildId = 0;
 let resizeTimer = null;
 let scrollTicking = false;
 
@@ -64,7 +66,7 @@ function updateZoomUI() {
   zoomInBtn.disabled = zoom >= ZOOM_MAX;
 }
 
-/* ---------- Reader তৈরি: সব পাতার জায়গা আগে থেকে ঠিক করা ---------- */
+/* ---------- Reader তৈরি ---------- */
 async function buildReader() {
   const myId = ++buildId;
   const doc = await loadPdf();
@@ -173,7 +175,7 @@ function unrenderSlot(slot) {
   }
 }
 
-/* ---------- পাতা নম্বর আপডেট (scroll অনুযায়ী) ---------- */
+/* ---------- পাতা নম্বর (scroll অনুযায়ী) ---------- */
 viewer.addEventListener('scroll', () => {
   if (scrollTicking) return;
   scrollTicking = true;
@@ -258,7 +260,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
 });
 
-// স্ক্রিন ঘোরালে বা resize হলে পাতার প্রস্থ বদলাবে, তাই আবার সাজানো
+// স্ক্রিন ঘোরালে বা resize হলে পাতার প্রস্থ বদলাবে
 window.addEventListener('resize', () => {
   if (!readerReady || modal.classList.contains('hidden')) return;
 
@@ -269,52 +271,15 @@ window.addEventListener('resize', () => {
   }, 400);
 });
 
-/* ---------- Print ---------- */
-printBtn.addEventListener('click', async () => {
-  printOverlay.classList.remove('hidden');
-  printArea.innerHTML = '';
-
-  try {
-    const doc = await loadPdf();
-
-    for (let i = 1; i <= doc.numPages; i++) {
-      printProgress.textContent = `${toBn(i)} / ${toBn(doc.numPages)}`;
-
-      const page = await doc.getPage(i);
-      const vp = page.getViewport({ scale: 1.5 });
-
-      const c = document.createElement('canvas');
-      c.width = vp.width;
-      c.height = vp.height;
-
-      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-
-      const blob = await new Promise(resolve =>
-        c.toBlob(resolve, 'image/jpeg', 0.9)
-      );
-
-      const img = new Image();
-      img.className = 'print-page';
-      img.src = URL.createObjectURL(blob);
-      await img.decode();
-      printArea.appendChild(img);
-
-      page.cleanup();
-    }
-
-    printOverlay.classList.add('hidden');
-    window.print();
-  } catch (err) {
-    console.error(err);
-    printOverlay.classList.add('hidden');
-    alert('প্রিন্ট করা যাচ্ছে না। বইটি নতুন ট্যাবে খুলে সেখান থেকে প্রিন্ট করুন।');
-    window.open(PDF_PATH, '_blank');
-  }
+/* ---------- হার্ড কপি (WhatsApp) ---------- */
+hardCopyBtn.addEventListener('click', () => {
+  const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(WA_MESSAGE)}`;
+  window.open(url, '_blank');
 });
 
-window.addEventListener('afterprint', () => {
-  printArea.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src));
-  printArea.innerHTML = '';
+/* ---------- Comment (demo) ---------- */
+commentBtn.addEventListener('click', () => {
+  alert('মন্তব্য করার সুবিধা শীঘ্রই চালু হবে। ধন্যবাদ।');
 });
 
 /* ---------- 3D বইতে ক্লিক করলে reader খুলবে ---------- */
@@ -328,5 +293,20 @@ book3d.addEventListener('keydown', (e) => {
     readBtn.click();
   }
 });
+
+/* ---------- 3D বই: সামনে এলে ডালা একটু খুলে আবার বন্ধ হবে ---------- */
+const bookObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) playBookPeek();
+  });
+}, { threshold: 0.6 });
+
+function playBookPeek() {
+  if (book3d.classList.contains('peek')) return;
+  book3d.classList.add('peek');
+  setTimeout(() => book3d.classList.remove('peek'), 2500);
+}
+
+bookObserver.observe(book3d);
 
 updateZoomUI();

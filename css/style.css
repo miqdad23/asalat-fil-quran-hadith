@@ -423,3 +423,64 @@ footer {
   font-weight: 600;
   color: var(--primary);
 }
+
+/* ============ Book opening animation (mobile + PC) ============ */
+@keyframes bookPeek {
+  0%   { transform: rotateY(0deg); }
+  35%  { transform: rotateY(-38deg); }
+  65%  { transform: rotateY(-38deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+.book.peek .book-cover {
+  animation: bookPeek 2.4s ease-in-out 1;
+}
+
+/* ============ Comment section (demo) ============ */
+.comment-form {
+  max-width: 700px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+.comment-form input,
+.comment-form textarea {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.comment-form textarea {
+  resize: vertical;
+}
+
+.comment-form .btn {
+  align-self: flex-start;
+}
+
+.comment-card {
+  max-width: 700px;
+  background: #fff;
+  border-left: 4px solid var(--gold);
+  border-radius: 8px;
+  padding: 14px 18px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+
+.comment-card strong {
+  color: var(--primary);
+}
+
+.comment-card p {
+  margin-top: 6px;
+  color: #333;
+}
+
+.comment-card small {
+  color: #888;
+}

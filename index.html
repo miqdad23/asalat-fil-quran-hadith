@@ -24,10 +24,10 @@
       <h1>আসসালাতু ফিল কুরআন ওয়াল হাদিস</h1>
       <p class="author">সম্পাদনা: প্রফেসর মোহাম্মদ গোলাম কিবরিয়া</p>
 
-      <div class="buttons">
+            <div class="buttons">
         <button id="readBtn" class="btn primary">📖 Read book online</button>
         <a href="pdf/asalat-fil-quran-hadith.pdf" download class="btn">⬇ Download free PDF</a>
-        <button id="printBtn" class="btn">🖨 Print book</button>
+        <button id="hardCopyBtn" class="btn">📕 Hard Copy</button>
       </div>
 
       <p class="note">✔ সম্পূর্ণ বিনামূল্যে &nbsp;•&nbsp; ✔ কোনো রেজিস্ট্রেশন লাগবে না</p>
@@ -289,6 +289,23 @@
     </ul>
   </section>
 
+    <!-- Comments (demo) -->
+  <section id="comments" class="section alt">
+    <h2>পাঠকের মন্তব্য</h2>
+
+    <form class="comment-form" id="commentForm" onsubmit="return false;">
+      <input type="text" placeholder="আপনার নাম" aria-label="নাম">
+      <textarea rows="4" placeholder="আপনার মন্তব্য লিখুন" aria-label="মন্তব্য"></textarea>
+      <button type="button" id="commentBtn" class="btn primary">মন্তব্য পাঠান</button>
+    </form>
+
+    <div class="comment-card">
+      <strong>একজন পাঠক</strong>
+      <p>বইটি অনেক উপকারী। সালাতের প্রতিটি ধাপ এখানে সুন্দরভাবে বোঝানো হয়েছে। আল্লাহ লেখককে উত্তম প্রতিদান দান করুন।</p>
+      <small>নমুনা মন্তব্য</small>
+    </div>
+  </section>
+
   <footer>
     <p>© আসসালাতু ফিল কুরআন ওয়াল হাদিস | সকল অধিকার সংরক্ষিত</p>
   </footer>
@@ -318,12 +335,7 @@
     </div>
   </div>
 
-  <!-- Print এর জন্য প্রস্তুতি -->
-  <div id="printArea"></div>
-  <div id="printOverlay" class="hidden">
-    <p>প্রিন্টের জন্য প্রস্তুত হচ্ছে...</p>
-    <p id="printProgress"></p>
-  </div>
+
 
     <!-- PDF.js (PDF কে page হিসেবে দেখানোর library) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
